@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Life Tracker</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Life Tracker">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#1E2A44">
+<meta name="referrer" content="no-referrer">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon-192.png">
+<!-- No start_url in the manifest on purpose: the Home Screen icon keeps the full link, including the member's ?u= code. -->
+<link rel="manifest" href="manifest.webmanifest">
+<style>
+  html, body { margin: 0; height: 100%; background: #1E2A44; overflow: hidden; }
+  body { padding-top: env(safe-area-inset-top); box-sizing: border-box; }
+  iframe { border: 0; width: 100%; height: 100%; display: block; background: #F2F4F8; }
+  .msg { color: #fff; font: 16px -apple-system, BlinkMacSystemFont, sans-serif; text-align: center; padding: 30vh 24px 0; }
+  .msg img { width: 72px; height: 72px; border-radius: 16px; display: block; margin: 0 auto 18px; }
+</style>
+</head>
+<body>
+<script>
+  // The Google Apps Script web app this page wraps. It must allow framing (XFrameOptionsMode.ALLOWALL in doGet).
+  var LIVE = 'https://script.google.com/macros/s/AKfycbz1tW6Rp2Dh9iwIMhFvFSwcQ82e91iGF5OMpTh1TLKPf99EGwL4Q94Q13saVOoKszar0A/exec';
+  var TEST = 'https://script.google.com/macros/s/AKfycbzLgdg19lRIIpX4V9sfluY5wsTKwOUWTUqntLYvWeNgxyDYyGsXDU9_JLYVGempHNIgtQ/exec';
+  var q = new URLSearchParams(location.search), u = q.get('u'), inv = q.get('invite');
+  var APP_URL = q.get('test') === '1' ? TEST : LIVE;   // ?test=1 opens the test copy's app
+  var ok = /^[A-Za-z0-9_-]{8,64}$/;
+  if ((u && ok.test(u)) || (inv && ok.test(inv))) {
+    var f = document.createElement('iframe');
+    f.src = APP_URL + (u ? '?u=' + encodeURIComponent(u) : '?invite=' + encodeURIComponent(inv)) + '&wrap=1';
+    f.allow = 'clipboard-write';
+    document.body.appendChild(f);
+  } else {
+    document.body.innerHTML = '<div class="msg"><img src="apple-touch-icon.png" alt="">Open the personal link Vini sent you, then add it to your Home Screen.</div>';
+  }
+</script>
+</body>
+</html>
