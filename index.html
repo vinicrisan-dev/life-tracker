@@ -27,6 +27,7 @@
   // The Google Apps Script web app this page wraps. It must allow framing (XFrameOptionsMode.ALLOWALL in doGet).
   var LIVE = 'https://script.google.com/macros/s/AKfycbz1tW6Rp2Dh9iwIMhFvFSwcQ82e91iGF5OMpTh1TLKPf99EGwL4Q94Q13saVOoKszar0A/exec';
   var TEST = 'https://script.google.com/macros/s/AKfycbzLgdg19lRIIpX4V9sfluY5wsTKwOUWTUqntLYvWeNgxyDYyGsXDU9_JLYVGempHNIgtQ/exec';
+  try { var bar = localStorage.getItem('lt_bar'); if (/^#[0-9A-Fa-f]{6}$/.test(bar || '')) { document.documentElement.style.background = bar; document.body.style.background = bar; } } catch (err) {}
   var q = new URLSearchParams(location.search), u = q.get('u'), inv = q.get('invite');
   var APP_URL = q.get('test') === '1' ? TEST : LIVE;   // ?test=1 opens the test copy's app
   var ok = /^[A-Za-z0-9_-]{8,64}$/;
@@ -36,8 +37,16 @@
     f.allow = 'clipboard-write';
     document.body.appendChild(f);
     // The app's "Update available" card asks for a reload with postMessage('lt-reload').
+    // 'lt-bar:#rrggbb' sets the colour behind the iPhone clock to match the member's chosen look.
     window.addEventListener('message', function (e) {
-      if (e.data === 'lt-reload' && /\.googleusercontent\.com$|^https:\/\/script\.google\.com$/.test(e.origin)) location.reload();
+      if (!/\.googleusercontent\.com$|^https:\/\/script\.google\.com$/.test(e.origin)) return;
+      if (e.data === 'lt-reload') location.reload();
+      else if (typeof e.data === 'string' && /^lt-bar:#[0-9A-Fa-f]{6}$/.test(e.data)) {
+        var c = e.data.slice(7);
+        document.documentElement.style.background = c; document.body.style.background = c;
+        var m = document.querySelector('meta[name="theme-color"]'); if (m) m.setAttribute('content', c);
+        try { localStorage.setItem('lt_bar', c); } catch (err) {}
+      }
     });
   } else {
     document.body.innerHTML = '<div class="msg"><img src="apple-touch-icon.png" alt="">Open the personal link Vini sent you, then add it to your Home Screen.</div>';
