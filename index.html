@@ -12,7 +12,7 @@
 <meta name="referrer" content="no-referrer">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" href="icon-192.png">
-<!-- No start_url in the manifest on purpose: the Home Screen icon keeps the full link, including the member's ?u= code. -->
+<!-- No start_url in the manifest on purpose: the Home Screen icon keeps the full link, including the member's ?u= code. Without a code the app shows its login screen. -->
 <link rel="manifest" href="manifest.webmanifest">
 <style>
   html, body { margin: 0; height: 100%; background: #000; overflow: hidden; }
@@ -31,15 +31,29 @@
   var q = new URLSearchParams(location.search), u = q.get('u'), inv = q.get('invite');
   var APP_URL = q.get('test') === '1' ? TEST : LIVE;   // ?test=1 opens the test copy's app
   var ok = /^[A-Za-z0-9_-]{8,64}$/;
-  if ((u && ok.test(u)) || (inv && ok.test(inv))) {
+  // This device's key after a login with name + password. A key the app reports as dead is skipped,
+  // so an old Home Screen icon or bookmark falls back to the newer login, or to the login screen.
+  var T = q.get('test') === '1' ? '_test' : '';
+  function mem(k, v) { try { if (v === undefined) return localStorage.getItem(k + T); if (v === null) localStorage.removeItem(k + T); else localStorage.setItem(k + T, v); } catch (err) {} return null; }
+  if (!u || u === mem('lt_dead')) u = inv ? null : mem('lt_u');
+  {
     var f = document.createElement('iframe');
-    f.src = APP_URL + (u ? '?u=' + encodeURIComponent(u) : '?invite=' + encodeURIComponent(inv)) + '&wrap=1';
+    f.src = APP_URL + '?' + (u && ok.test(u) ? 'u=' + encodeURIComponent(u) + '&' : inv && ok.test(inv) ? 'invite=' + encodeURIComponent(inv) + '&' : '') + 'wrap=1';
     f.allow = 'clipboard-write';
     document.body.appendChild(f);
     // The app's "Update available" card asks for a reload with postMessage('lt-reload').
     // 'lt-bar:#rrggbb' sets the colour behind the iPhone clock to match the member's chosen look.
     window.addEventListener('message', function (e) {
       if (!/\.googleusercontent\.com$|^https:\/\/script\.google\.com$/.test(e.origin)) return;
+      var m2 = /^lt-(login|dead):([A-Za-z0-9_-]{8,64})$/.exec(typeof e.data === 'string' ? e.data : '');
+      if (m2) {
+        var s = e.source; while (s && s !== f.contentWindow && s !== s.parent) s = s.parent;   // only the app inside this page may change who is logged in
+        if (s !== f.contentWindow) return;
+        var here = location.pathname + (T ? '?test=1' : '');
+        if (m2[1] === 'login') { mem('lt_u', m2[2]); history.replaceState(null, '', here + (T ? '&' : '?') + 'u=' + m2[2]); }
+        else { mem('lt_dead', m2[2]); if (mem('lt_u') === m2[2]) mem('lt_u', null); history.replaceState(null, '', here); }
+        return;
+      }
       if (e.data === 'lt-reload') location.reload();
       else if (typeof e.data === 'string' && /^lt-bar:#[0-9A-Fa-f]{6}$/.test(e.data)) {
         var c = e.data.slice(7);
@@ -48,8 +62,6 @@
         try { localStorage.setItem('lt_bar', c); } catch (err) {}
       }
     });
-  } else {
-    document.body.innerHTML = '<div class="msg"><img src="apple-touch-icon.png" alt="">Open the personal link Vini sent you, then add it to your Home Screen.</div>';
   }
 </script>
 </body>
