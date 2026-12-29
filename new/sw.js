@@ -2,9 +2,9 @@
 // It never touches calls to the server (those are POSTs to another address) and holds no member data.
 // The build puts its own fingerprint in this name (scripts/postbuild-web.js), so each version keeps
 // its own files and the files of older versions are deleted when it takes over.
-const CACHE = 'ironhour-shell-6dcf530e19b8';
+const CACHE = 'ironhour-shell-347a7512330c';
 // What the app needs to open: the page, and (added by the build) its script.
-const SHELL = ['./', '_expo/static/js/web/index-6dcf530e19b899adeda4029eb60abb88.js'];
+const SHELL = ['./', '_expo/static/js/web/index-347a7512330c2aa760b25a3e2b6907eb.js'];
 
 /** Stores a good answer under `as` and hands the answer on. */
 function keep(as, response) {
