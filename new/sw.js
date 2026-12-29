@@ -14,7 +14,10 @@ self.addEventListener('activate', (event) => {
 
 self.addEventListener('fetch', (event) => {
   const request = event.request;
-  if (request.method !== 'GET' || new URL(request.url).origin !== self.location.origin) return;
+  const url = new URL(request.url);
+  if (request.method !== 'GET' || url.origin !== self.location.origin) return;
+  // The app asks this file whether a newer version is online, so it must always come from the network.
+  if (url.pathname.endsWith('/version.json')) return;
   const keep = (response) => {
     if (response.ok) {
       const copy = response.clone();
