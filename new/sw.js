@@ -27,7 +27,16 @@ self.addEventListener('fetch', (event) => {
   };
   if (request.mode === 'navigate') {
     // The page itself: newest when online, the saved copy when not. The address may carry ?u=..., so match without it.
-    event.respondWith(fetch(request).then(keep).catch(() => caches.match('./', { ignoreSearch: true })));
+    // Asked for by address with 'no-store', because going back or forward in history would otherwise
+    // be answered from the browser's own store with an older version of the page.
+    const fresh = fetch(request.url, { cache: 'no-store', credentials: 'same-origin' }).then((response) => {
+      if (response.ok) {
+        const copy = response.clone();
+        caches.open(CACHE).then((cache) => cache.put('./', copy));
+      }
+      return response;
+    });
+    event.respondWith(fresh.catch(() => caches.match('./', { ignoreSearch: true })));
     return;
   }
   // Scripts, fonts and images have a fingerprint in their name, so a saved copy never goes stale.
