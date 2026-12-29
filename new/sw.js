@@ -2,9 +2,9 @@
 // It never touches calls to the server (those are POSTs to another address) and holds no member data.
 // The build puts its own fingerprint in this name (scripts/postbuild-web.js), so each version keeps
 // its own files and the files of older versions are deleted when it takes over.
-const CACHE = 'ironhour-shell-a43e1b922554';
+const CACHE = 'ironhour-shell-839987c867c7';
 // What the app needs to open: the page, and (added by the build) its script and typefaces.
-const SHELL = ["./","_expo/static/js/web/index-a43e1b92255407423c5f04c4025564e8.js","assets/node_modules/@expo-google-fonts/barlow/400Regular/Barlow_400Regular.9373fb661b5c2954ab84d1b7f42774fe.ttf","assets/node_modules/@expo-google-fonts/barlow/500Medium/Barlow_500Medium.bdffb48240a3383080812d6830ff6f54.ttf","assets/node_modules/@expo-google-fonts/barlow/600SemiBold/Barlow_600SemiBold.29527ab52af2334e2bcb6290c8692f70.ttf","assets/node_modules/@expo-google-fonts/barlow-condensed/600SemiBold/BarlowCondensed_600SemiBold.6917d6f7470c1aedebcfa8c66b5c2a37.ttf","assets/node_modules/@expo-google-fonts/barlow-condensed/700Bold/BarlowCondensed_700Bold.0abc11955dc269acff39ccd5921d6daa.ttf"];
+const SHELL = ["./","_expo/static/js/web/index-839987c867c743063f48b22f3970f5c4.js","assets/node_modules/@expo-google-fonts/barlow/400Regular/Barlow_400Regular.9373fb661b5c2954ab84d1b7f42774fe.ttf","assets/node_modules/@expo-google-fonts/barlow/500Medium/Barlow_500Medium.bdffb48240a3383080812d6830ff6f54.ttf","assets/node_modules/@expo-google-fonts/barlow/600SemiBold/Barlow_600SemiBold.29527ab52af2334e2bcb6290c8692f70.ttf","assets/node_modules/@expo-google-fonts/barlow-condensed/600SemiBold/BarlowCondensed_600SemiBold.6917d6f7470c1aedebcfa8c66b5c2a37.ttf","assets/node_modules/@expo-google-fonts/barlow-condensed/700Bold/BarlowCondensed_700Bold.0abc11955dc269acff39ccd5921d6daa.ttf"];
 /** How long to wait for the newest page before opening the saved one. */
 const PATIENCE_MS = 3000;
 
