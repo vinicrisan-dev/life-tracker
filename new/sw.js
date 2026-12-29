@@ -2,22 +2,29 @@
 // It never touches calls to the server (those are POSTs to another address) and holds no member data.
 // The build puts its own fingerprint in this name (scripts/postbuild-web.js), so each version keeps
 // its own files and the files of older versions are deleted when it takes over.
-const CACHE = 'ironhour-shell-71f7f29220a8';
-// What the app needs to open: the page, and (added by the build) its script.
-const SHELL = ['./', '_expo/static/js/web/index-71f7f29220a87a692919a7b5790debf4.js'];
+const CACHE = 'ironhour-shell-35c2e5e7a6c0';
+// What the app needs to open: the page, and (added by the build) its script and typefaces.
+const SHELL = ["./","_expo/static/js/web/index-35c2e5e7a6c072ba3361058c438c5225.js","assets/node_modules/@expo-google-fonts/barlow/400Regular/Barlow_400Regular.9373fb661b5c2954ab84d1b7f42774fe.ttf","assets/node_modules/@expo-google-fonts/barlow/500Medium/Barlow_500Medium.bdffb48240a3383080812d6830ff6f54.ttf","assets/node_modules/@expo-google-fonts/barlow/600SemiBold/Barlow_600SemiBold.29527ab52af2334e2bcb6290c8692f70.ttf","assets/node_modules/@expo-google-fonts/barlow-condensed/600SemiBold/BarlowCondensed_600SemiBold.6917d6f7470c1aedebcfa8c66b5c2a37.ttf","assets/node_modules/@expo-google-fonts/barlow-condensed/700Bold/BarlowCondensed_700Bold.0abc11955dc269acff39ccd5921d6daa.ttf"];
+/** How long to wait for the newest page before opening the saved one. */
+const PATIENCE_MS = 3000;
 
-/** Stores a good answer under `as` and hands the answer on. */
+/** Stores an answer under `as`. */
+const store = (as, response) => caches.open(CACHE).then((cache) => cache.put(as, response));
+
+/** Stores a good answer on the side and hands it on right away. */
 function keep(as, response) {
-  if (response.ok) {
-    const copy = response.clone();
-    caches.open(CACHE).then((cache) => cache.put(as, copy));
-  }
+  if (response.ok) store(as, response.clone()).catch(() => {});
   return response;
 }
 
 self.addEventListener('install', (event) => {
-  const store = (address) => fetch(address, { cache: 'no-store' }).then((response) => keep(address, response));
-  event.waitUntil(Promise.all(SHELL.map(store)).then(() => self.skipWaiting()));
+  // All or nothing: a version whose files did not all arrive must not replace one that opens offline.
+  const take = async (address) => {
+    const response = await fetch(address, { cache: 'no-store' });
+    if (!response.ok) throw new Error(`${address}: ${response.status}`);
+    await store(address, response);
+  };
+  event.waitUntil(Promise.all(SHELL.map(take)).then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', (event) => {
@@ -36,8 +43,12 @@ self.addEventListener('fetch', (event) => {
     // The page itself: newest when online, the saved copy when not. The address may carry ?u=..., so match without it.
     // Asked for by address with 'no-store', because going back or forward in history would otherwise
     // be answered from the browser's own store with an older version of the page.
-    const fresh = fetch(request.url, { cache: 'no-store', credentials: 'same-origin' }).then((response) => keep('./', response));
-    event.respondWith(fresh.catch(() => caches.match('./', { ignoreSearch: true })));
+    // It is not stored here: only `install` stores the page, together with the script it needs.
+    const saved = () => caches.match('./', { ignoreSearch: true });
+    const fresh = fetch(request.url, { cache: 'no-store', credentials: 'same-origin' }).catch(async (error) => (await saved()) ?? Promise.reject(error));
+    // On a connection too weak to answer, the saved page opens after a few seconds.
+    const patience = new Promise((done) => setTimeout(done, PATIENCE_MS)).then(saved).then((page) => page ?? fresh);
+    event.respondWith(Promise.race([fresh, patience]));
     return;
   }
   // Scripts, fonts and images have a fingerprint in their name, so a saved copy never goes stale.
